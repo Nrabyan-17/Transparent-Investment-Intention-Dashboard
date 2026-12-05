@@ -53,5 +53,6 @@ npm run dev
 Buka `http://localhost:3000`. Frontend mengambil nilai awal fitur dari metadata
 FastAPI; enam fitur Quick Mode dapat diubah, sementara fitur lainnya memakai
 median training. Untuk backend di alamat berbeda, atur
-`NEXT_PUBLIC_API_BASE_URL` sebelum menjalankan Next.js. Halaman lain tetap
-tersedia di Streamlit dan akan dimigrasikan bertahap.
+`NEXT_PUBLIC_API_BASE_URL` sebelum menjalankan Next.js. Tampilan frontend
+menggunakan Tailwind CSS v4. Halaman lain tetap tersedia di Streamlit dan akan
+dimigrasikan bertahap.

@@ -7,7 +7,6 @@ import {
   type ApiMetadata,
   type PredictionResult,
 } from "@/lib/api";
-import styles from "./prediction.module.css";
 
 type QuickInputs = {
   investmentCapacity: number;
@@ -27,6 +26,32 @@ const initialInputs: QuickInputs = {
   unique_stocks_traded: 3,
 };
 
+const riskStyles: Record<string, { text: string; surface: string; bar: string }> = {
+  Conservative: {
+    text: "text-sky-700",
+    surface: "border-sky-100 border-l-sky-600 bg-sky-50",
+    bar: "bg-sky-600",
+  },
+  Income: {
+    text: "text-emerald-700",
+    surface: "border-emerald-100 border-l-emerald-600 bg-emerald-50",
+    bar: "bg-emerald-600",
+  },
+  Balanced: {
+    text: "text-amber-700",
+    surface: "border-amber-100 border-l-amber-500 bg-amber-50",
+    bar: "bg-amber-500",
+  },
+  Aggressive: {
+    text: "text-rose-700",
+    surface: "border-rose-100 border-l-rose-600 bg-rose-50",
+    bar: "bg-rose-600",
+  },
+};
+
+const fieldClass =
+  "h-[38px] w-full rounded-md border border-[#dce5ea] bg-white px-2.5 text-[11px] text-[#263d4f] outline-none transition focus:border-[#559c99] focus:ring-[3px] focus:ring-[#559c99]/10";
+
 function defaultValue(
   defaults: Record<string, number>,
   key: keyof QuickInputs,
@@ -45,10 +70,6 @@ function formatPercent(value: number): string {
     style: "percent",
     maximumFractionDigits: 1,
   }).format(value);
-}
-
-function riskTone(label: string): string {
-  return `tone_${label.toLowerCase()}`;
 }
 
 export default function Home() {
@@ -77,9 +98,7 @@ export default function Home() {
           avg_days_between_transactions: roundForInput(
             defaultValue(defaults, "avg_days_between_transactions", 30),
           ),
-          total_sold: roundForInput(
-            defaultValue(defaults, "total_sold", 3000),
-          ),
+          total_sold: roundForInput(defaultValue(defaults, "total_sold", 3000)),
           avg_transaction_value: roundForInput(
             defaultValue(defaults, "avg_transaction_value", 1000),
           ),
@@ -139,85 +158,147 @@ export default function Home() {
     ready: "API terhubung",
     offline: "API tidak tersedia",
   }[apiState];
+  const statusColor = {
+    checking: "bg-amber-400",
+    ready: "bg-emerald-400",
+    offline: "bg-rose-400",
+  }[apiState];
+  const activeRisk = result
+    ? (riskStyles[result.predicted_label] ?? riskStyles.Conservative)
+    : null;
 
   return (
-    <div className={styles.shell}>
-      <aside className={styles.sidebar}>
-        <div className={styles.brand}>
-          <div className={styles.brandMark}>TI</div>
+    <div className="min-h-screen bg-[#f3f6f9] text-[#263d4f]">
+      <aside className="fixed inset-y-0 left-0 z-10 flex w-[244px] flex-col bg-[#14283b] px-[17px] pt-[26px] pb-[18px] text-slate-100 max-[1050px]:w-[215px] max-[820px]:static max-[820px]:min-h-0 max-[820px]:w-full max-[820px]:flex-row max-[820px]:items-center max-[820px]:justify-between max-[820px]:px-[19px] max-[820px]:py-[13px] max-[560px]:items-start max-[560px]:gap-3 max-[560px]:flex-col max-[560px]:px-[15px] max-[560px]:pt-[13px] max-[560px]:pb-[9px]">
+        <div className="flex items-center gap-[11px] px-2">
+          <div className="grid size-[38px] place-items-center rounded-[11px] border border-[#51738a] bg-[#203b50] text-[13px] font-bold text-[#a8e1de] max-[560px]:size-[33px]">
+            TI
+          </div>
           <div>
-            <strong>Transparent</strong>
-            <span>Investment Intelligence</span>
+            <strong className="block text-[13px] font-semibold text-slate-50">
+              Transparent
+            </strong>
+            <span className="mt-1 block text-[10px] text-[#91a7b8]">
+              Investment Intelligence
+            </span>
           </div>
         </div>
-        <p className={styles.navLabel}>WORKSPACE</p>
-        <nav className={styles.navigation} aria-label="Navigasi utama">
-          <a className={styles.navActive} href="#prediction">
-            <span aria-hidden="true">↗</span> Prediksi
+
+        <p className="mt-[55px] mb-3 px-2.5 text-[9px] font-bold tracking-[1.4px] text-[#7790a3] max-[820px]:hidden">
+          WORKSPACE
+        </p>
+        <nav
+          className="grid gap-[5px] max-[820px]:flex max-[820px]:gap-[3px] max-[560px]:w-full"
+          aria-label="Navigasi utama"
+        >
+          <a
+            className="flex min-h-[42px] items-center gap-2.5 rounded-lg bg-[#24465a] px-[11px] text-[11px] text-[#e9fcfa] max-[820px]:min-h-[35px] max-[820px]:px-[9px] max-[820px]:text-[10px] max-[560px]:min-h-[35px] max-[560px]:flex-1 max-[560px]:justify-center max-[560px]:px-[5px] max-[560px]:text-[9px]"
+            href="#prediction"
+          >
+            <span className="text-base text-[#94c9c7]" aria-hidden="true">
+              ↗
+            </span>
+            Prediksi
           </a>
-          <span className={styles.navDisabled} aria-disabled="true">
-            Penjelasan SHAP <small>Segera</small>
+          <span className="flex min-h-[42px] items-center gap-2.5 rounded-lg px-[11px] text-[11px] text-[#8498a8] max-[820px]:min-h-[35px] max-[820px]:px-[9px] max-[820px]:text-[10px] max-[820px]:[&>small]:hidden max-[560px]:min-h-[35px] max-[560px]:flex-1 max-[560px]:justify-center max-[560px]:px-[5px] max-[560px]:text-[9px]">
+            Penjelasan SHAP
+            <small className="ml-auto text-[9px] text-[#687f91]">Segera</small>
           </span>
-          <span className={styles.navDisabled} aria-disabled="true">
-            Aturan KBS <small>Segera</small>
+          <span className="flex min-h-[42px] items-center gap-2.5 rounded-lg px-[11px] text-[11px] text-[#8498a8] max-[820px]:min-h-[35px] max-[820px]:px-[9px] max-[820px]:text-[10px] max-[820px]:[&>small]:hidden max-[560px]:min-h-[35px] max-[560px]:flex-1 max-[560px]:justify-center max-[560px]:px-[5px] max-[560px]:text-[9px]">
+            Aturan KBS
+            <small className="ml-auto text-[9px] text-[#687f91]">Segera</small>
           </span>
         </nav>
-        <div className={styles.sidebarBottom}>
-          <span className={`${styles.statusDot} ${styles[`status_${apiState}`]}`} />
+
+        <div className="mt-auto flex items-center gap-2.5 border-t border-[#2a4052] px-2.5 pt-3.5 pb-1 max-[820px]:hidden">
+          <span className={`size-[7px] rounded-full ${statusColor}`} />
           <div>
-            <strong>{statusLabel}</strong>
-            <span>FastAPI · localhost:8000</span>
+            <strong className="block text-[10px] font-medium text-[#c6d7e2]">
+              {statusLabel}
+            </strong>
+            <span className="mt-1 block text-[9px] text-[#8299aa]">
+              FastAPI · localhost:8000
+            </span>
           </div>
         </div>
       </aside>
 
-      <main className={styles.main} id="prediction">
-        <header className={styles.pageHeader}>
+      <main
+        className="ml-[244px] min-h-screen max-w-[1540px] px-[clamp(23px,4vw,64px)] pt-[43px] pb-6 max-[1050px]:ml-[215px] max-[1050px]:px-6 max-[820px]:ml-0 max-[820px]:px-[21px] max-[820px]:pt-[31px] max-[560px]:px-[13px] max-[560px]:pt-6"
+        id="prediction"
+      >
+        <header className="mb-7 flex items-end justify-between gap-[22px] max-[560px]:mb-[19px] max-[560px]:items-start max-[560px]:flex-col">
           <div>
-            <p className={styles.eyebrow}>DECISION SUPPORT SYSTEM / FASE 1</p>
-            <h1>Investment intention</h1>
-            <p className={styles.subtitle}>
+            <p className="text-[9px] font-bold tracking-[1.3px] text-[#778a9a]">
+              DECISION SUPPORT SYSTEM / FASE 1
+            </p>
+            <h1 className="mt-2.5 mb-[7px] text-[clamp(27px,3vw,36px)] leading-[1.12] font-semibold tracking-[-1.2px] text-[#172f42]">
+              Investment intention
+            </h1>
+            <p className="text-xs text-[#738392]">
               Prediksi profil risiko investor dengan proses yang transparan.
             </p>
           </div>
-          <div className={styles.modelBadge}>
-            <span className={styles.modelPulse} />
+          <div className="flex min-w-[174px] items-center gap-[11px] rounded-[9px] border border-[#e1e8ed] bg-white px-3.5 py-[11px] max-[560px]:min-w-0">
+            <span
+              className={`size-[7px] rounded-full ${apiState === "ready" ? "bg-emerald-400 shadow-[0_0_0_3px_rgba(102,194,174,0.13)]" : statusColor}`}
+            />
             <div>
-              <span>MODEL AKTIF</span>
-              <strong>{metadata?.model_name ?? "Memuat model..."}</strong>
+              <span className="block text-[8px] font-bold tracking-[0.9px] text-[#8593a0]">
+                MODEL AKTIF
+              </span>
+              <strong className="mt-1 block text-[11px] font-semibold text-[#294355]">
+                {metadata?.model_name ?? "Memuat model..."}
+              </strong>
             </div>
           </div>
         </header>
 
         {apiState === "offline" && (
-          <div className={styles.errorBanner} role="alert">
+          <div
+            className="mb-4 grid gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-[15px] py-3 text-[11px] text-rose-800"
+            role="alert"
+          >
             <strong>Backend belum terhubung</strong>
-            <span>{error}</span>
-            <code>uvicorn backend.main:app --reload</code>
+            <span className="break-all text-[10px] text-rose-900">{error}</span>
+            <code className="mt-1 text-[10px]">
+              uvicorn backend.main:app --reload
+            </code>
           </div>
         )}
 
-        <div className={styles.contentGrid}>
-          <section className={styles.card}>
-            <div className={styles.cardHeading}>
+        <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(290px,0.8fr)] items-stretch gap-4 max-[1050px]:grid-cols-[minmax(0,1.1fr)_minmax(260px,0.9fr)] max-[820px]:grid-cols-1">
+          <section className="min-w-0 rounded-xl border border-[#e5ebef] bg-white px-[23px] pt-[23px] pb-[19px] shadow-[0_3px_12px_rgba(31,56,74,0.03)] max-[1050px]:px-[18px] max-[1050px]:pt-5 max-[560px]:px-[14px] max-[560px]:pt-[17px]">
+            <div className="flex items-center justify-between gap-3.5">
               <div>
-                <p className={styles.sectionEyebrow}>INPUT INVESTOR</p>
-                <h2>Profil transaksi</h2>
+                <p className="text-[9px] font-bold tracking-[1.3px] text-[#778a9a]">
+                  INPUT INVESTOR
+                </p>
+                <h2 className="mt-[7px] text-lg font-semibold tracking-[-0.3px] text-[#1c3447]">
+                  Profil transaksi
+                </h2>
               </div>
-              <span className={styles.modeTag}>QUICK MODE</span>
+              <span className="rounded border border-[#dfece9] bg-[#f2f8f6] px-2 py-1.5 text-[8px] font-bold tracking-[0.7px] text-[#558c84]">
+                QUICK MODE
+              </span>
             </div>
-            <p className={styles.cardDescription}>
+            <p className="mt-[11px] mb-[22px] max-w-[490px] text-[11px] leading-[1.7] text-[#7a8b98]">
               Isi enam indikator utama. Fitur lainnya menggunakan median data
               training, seperti Quick Mode pada dashboard Streamlit.
             </p>
 
             <form onSubmit={handleSubmit}>
-              <div className={styles.fieldGrid}>
-                <label className={styles.field}>
-                  <span>Total investasi</span>
-                  <div className={styles.inputWrap}>
-                    <span className={styles.inputPrefix}>€</span>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-[18px] max-[560px]:grid-cols-1 max-[560px]:gap-y-[15px]">
+                <label className="grid min-w-0 gap-[7px]">
+                  <span className="text-[10px] font-semibold text-[#405565]">
+                    Total investasi
+                  </span>
+                  <div className="flex h-[38px] items-center rounded-md border border-[#dce5ea] bg-white focus-within:border-[#559c99] focus-within:ring-[3px] focus-within:ring-[#559c99]/10">
+                    <span className="flex-none pr-0 pl-[9px] text-[10px] text-[#8294a0]">
+                      €
+                    </span>
                     <input
+                      className="h-9 w-full min-w-0 border-0 bg-transparent px-2.5 text-[11px] text-[#263d4f] outline-none"
                       type="number"
                       min="0"
                       step="any"
@@ -231,12 +312,17 @@ export default function Home() {
                       required
                     />
                   </div>
-                  <small>Akumulasi nilai pembelian</small>
+                  <small className="text-[9px] text-[#98a5af]">
+                    Akumulasi nilai pembelian
+                  </small>
                 </label>
 
-                <label className={styles.field}>
-                  <span>Kapasitas investasi</span>
+                <label className="grid min-w-0 gap-[7px]">
+                  <span className="text-[10px] font-semibold text-[#405565]">
+                    Kapasitas investasi
+                  </span>
                   <select
+                    className={fieldClass}
                     value={inputs.investmentCapacity}
                     onChange={(event) =>
                       updateInput("investmentCapacity", Number(event.target.value))
@@ -247,13 +333,18 @@ export default function Home() {
                     <option value={2}>€80K – €300K</option>
                     <option value={3}>&gt; €300K</option>
                   </select>
-                  <small>Kategori kapasitas modal</small>
+                  <small className="text-[9px] text-[#98a5af]">
+                    Kategori kapasitas modal
+                  </small>
                 </label>
 
-                <label className={styles.field}>
-                  <span>Rata-rata jeda transaksi</span>
-                  <div className={styles.inputWrap}>
+                <label className="grid min-w-0 gap-[7px]">
+                  <span className="text-[10px] font-semibold text-[#405565]">
+                    Rata-rata jeda transaksi
+                  </span>
+                  <div className="flex h-[38px] items-center rounded-md border border-[#dce5ea] bg-white focus-within:border-[#559c99] focus-within:ring-[3px] focus-within:ring-[#559c99]/10">
                     <input
+                      className="h-9 w-full min-w-0 border-0 bg-transparent px-2.5 text-[11px] text-[#263d4f] outline-none"
                       type="number"
                       min="0"
                       step="any"
@@ -266,16 +357,25 @@ export default function Home() {
                       }
                       required
                     />
-                    <span className={styles.inputSuffix}>hari</span>
+                    <span className="flex-none pr-[9px] pl-0 text-[10px] text-[#8294a0]">
+                      hari
+                    </span>
                   </div>
-                  <small>Rata-rata hari antar transaksi</small>
+                  <small className="text-[9px] text-[#98a5af]">
+                    Rata-rata hari antar transaksi
+                  </small>
                 </label>
 
-                <label className={styles.field}>
-                  <span>Total nilai penjualan</span>
-                  <div className={styles.inputWrap}>
-                    <span className={styles.inputPrefix}>€</span>
+                <label className="grid min-w-0 gap-[7px]">
+                  <span className="text-[10px] font-semibold text-[#405565]">
+                    Total nilai penjualan
+                  </span>
+                  <div className="flex h-[38px] items-center rounded-md border border-[#dce5ea] bg-white focus-within:border-[#559c99] focus-within:ring-[3px] focus-within:ring-[#559c99]/10">
+                    <span className="flex-none pr-0 pl-[9px] text-[10px] text-[#8294a0]">
+                      €
+                    </span>
                     <input
+                      className="h-9 w-full min-w-0 border-0 bg-transparent px-2.5 text-[11px] text-[#263d4f] outline-none"
                       type="number"
                       min="0"
                       step="any"
@@ -286,14 +386,21 @@ export default function Home() {
                       required
                     />
                   </div>
-                  <small>Akumulasi nilai penjualan</small>
+                  <small className="text-[9px] text-[#98a5af]">
+                    Akumulasi nilai penjualan
+                  </small>
                 </label>
 
-                <label className={styles.field}>
-                  <span>Nilai transaksi rata-rata</span>
-                  <div className={styles.inputWrap}>
-                    <span className={styles.inputPrefix}>€</span>
+                <label className="grid min-w-0 gap-[7px]">
+                  <span className="text-[10px] font-semibold text-[#405565]">
+                    Nilai transaksi rata-rata
+                  </span>
+                  <div className="flex h-[38px] items-center rounded-md border border-[#dce5ea] bg-white focus-within:border-[#559c99] focus-within:ring-[3px] focus-within:ring-[#559c99]/10">
+                    <span className="flex-none pr-0 pl-[9px] text-[10px] text-[#8294a0]">
+                      €
+                    </span>
                     <input
+                      className="h-9 w-full min-w-0 border-0 bg-transparent px-2.5 text-[11px] text-[#263d4f] outline-none"
                       type="number"
                       min="0"
                       step="any"
@@ -307,12 +414,17 @@ export default function Home() {
                       required
                     />
                   </div>
-                  <small>Fitur log dihitung otomatis</small>
+                  <small className="text-[9px] text-[#98a5af]">
+                    Fitur log dihitung otomatis
+                  </small>
                 </label>
 
-                <label className={styles.field}>
-                  <span>Saham unik yang diperdagangkan</span>
+                <label className="grid min-w-0 gap-[7px]">
+                  <span className="text-[10px] font-semibold text-[#405565]">
+                    Saham unik yang diperdagangkan
+                  </span>
                   <input
+                    className={fieldClass}
                     type="number"
                     min="1"
                     step="1"
@@ -325,84 +437,119 @@ export default function Home() {
                     }
                     required
                   />
-                  <small>Jumlah saham berbeda</small>
+                  <small className="text-[9px] text-[#98a5af]">
+                    Jumlah saham berbeda
+                  </small>
                 </label>
               </div>
 
-              <div className={styles.formFooter}>
-                <span>33 fitur model · sisanya memakai nilai median</span>
+              <div className="mt-[23px] flex items-center justify-between gap-3 border-t border-[#edf1f3] pt-[15px] max-[560px]:items-start max-[560px]:flex-col">
+                <span className="text-[9px] text-[#91a0aa]">
+                  33 fitur model · sisanya memakai nilai median
+                </span>
                 <button
-                  className={styles.submitButton}
+                  className="inline-flex min-h-[38px] items-center justify-center gap-[13px] rounded-md bg-[#235d66] px-3.5 text-[10px] font-semibold text-white transition hover:bg-[#194d56] disabled:cursor-not-allowed disabled:opacity-55 max-[560px]:w-full"
                   type="submit"
                   disabled={!metadata || isSubmitting}
                 >
                   {isSubmitting ? "Memproses..." : "Jalankan prediksi"}
-                  <span aria-hidden="true">→</span>
+                  <span aria-hidden="true" className="text-[15px]">
+                    →
+                  </span>
                 </button>
               </div>
             </form>
           </section>
 
           <section
-            className={`${styles.card} ${styles.resultCard}`}
+            className="flex min-w-0 flex-col rounded-xl border border-[#e5ebef] bg-white px-[23px] pt-[23px] pb-[19px] shadow-[0_3px_12px_rgba(31,56,74,0.03)] max-[1050px]:px-[18px] max-[1050px]:pt-5 max-[560px]:px-[14px] max-[560px]:pt-[17px]"
             aria-live="polite"
           >
-            {result ? (
+            {result && activeRisk ? (
               <>
-                <div className={styles.cardHeading}>
+                <div className="flex items-center justify-between gap-3.5">
                   <div>
-                    <p className={styles.sectionEyebrow}>HASIL MODEL</p>
-                    <h2>Profil terprediksi</h2>
+                    <p className="text-[9px] font-bold tracking-[1.3px] text-[#778a9a]">
+                      HASIL MODEL
+                    </p>
+                    <h2 className="mt-[7px] text-lg font-semibold text-[#1c3447]">
+                      Profil terprediksi
+                    </h2>
                   </div>
-                  <span className={styles.resultCheck}>✓</span>
+                  <span className="grid size-7 place-items-center rounded-full bg-emerald-50 text-[13px] text-emerald-700">
+                    ✓
+                  </span>
                 </div>
                 <div
-                  className={`${styles.predictionHero} ${styles[riskTone(result.predicted_label)] ?? ""}`}
+                  className={`mt-6 flex flex-col rounded-md border border-l-[3px] px-[17px] py-4 ${activeRisk.surface}`}
                 >
-                  <span>INVESTMENT INTENTION</span>
-                  <strong>{result.predicted_label}</strong>
-                  <p>
-                    Keyakinan model <b>{formatPercent(result.confidence)}</b>
+                  <span className="text-[8px] font-bold tracking-[1px] text-[#7e8d98]">
+                    INVESTMENT INTENTION
+                  </span>
+                  <strong className={`mt-2 text-[25px] font-bold ${activeRisk.text}`}>
+                    {result.predicted_label}
+                  </strong>
+                  <p className="mt-[7px] text-[10px] text-[#72838f]">
+                    Keyakinan model{" "}
+                    <b className="text-[#334d5e]">
+                      {formatPercent(result.confidence)}
+                    </b>
                   </p>
                 </div>
-                <div className={styles.probabilityHeader}>
-                  <h3>Distribusi probabilitas</h3>
-                  <span>Semua profil</span>
+                <div className="mt-[21px] mb-[13px] flex items-center justify-between">
+                  <h3 className="text-[10px] font-semibold text-[#405565]">
+                    Distribusi probabilitas
+                  </h3>
+                  <span className="text-[9px] text-[#96a2ab]">Semua profil</span>
                 </div>
-                <div className={styles.probabilityList}>
+                <div className="grid gap-3.5">
                   {Object.entries(result.probabilities)
                     .sort(([, left], [, right]) => right - left)
-                    .map(([label, probability]) => (
-                      <div className={styles.probabilityRow} key={label}>
-                        <div className={styles.probabilityLabel}>
-                          <span>{label}</span>
-                          <strong>{formatPercent(probability)}</strong>
+                    .map(([label, probability]) => {
+                      const style = riskStyles[label] ?? riskStyles.Conservative;
+                      return (
+                        <div key={label}>
+                          <div className="mb-1.5 flex justify-between text-[9px] text-[#566a79]">
+                            <span>{label}</span>
+                            <strong className="font-semibold text-[#354d5d]">
+                              {formatPercent(probability)}
+                            </strong>
+                          </div>
+                          <div className="h-[5px] overflow-hidden rounded-full bg-[#edf1f3]">
+                            <div
+                              className={`h-full rounded-full transition-[width] duration-300 ${style.bar}`}
+                              style={{ width: `${probability * 100}%` }}
+                            />
+                          </div>
                         </div>
-                        <div className={styles.progressTrack}>
-                          <div
-                            className={`${styles.progressBar} ${styles[riskTone(label)] ?? ""}`}
-                            style={{ width: `${probability * 100}%` }}
-                          />
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                 </div>
-                <p className={styles.resultNote}>
+                <p className="mt-auto pt-[18px] text-[9px] leading-relaxed text-[#91a0aa]">
                   Prediksi ini merupakan dukungan keputusan, bukan nasihat
                   investasi. Tinjau profil sebelum mengambil keputusan.
                 </p>
               </>
             ) : (
-              <div className={styles.emptyState}>
-                <div className={styles.emptyIcon}>✳</div>
-                <p className={styles.sectionEyebrow}>HASIL PREDIKSI</p>
-                <h2>Siap menganalisis</h2>
-                <p>
+              <div className="flex flex-1 flex-col items-start justify-center py-3.5">
+                <div className="mb-[23px] grid size-10 place-items-center rounded-[11px] border border-[#dcebe8] bg-[#f1f8f6] text-xl text-[#579992]">
+                  ✳
+                </div>
+                <p className="text-[9px] font-bold tracking-[1.3px] text-[#778a9a]">
+                  HASIL PREDIKSI
+                </p>
+                <h2 className="mt-[7px] text-lg font-semibold text-[#1c3447]">
+                  Siap menganalisis
+                </h2>
+                <p className="mt-[11px] max-w-[300px] text-[11px] leading-[1.75] text-[#84939e]">
                   Lengkapi indikator investor lalu jalankan prediksi. Hasil dan
                   distribusi probabilitas akan tampil di sini.
                 </p>
-                <div className={styles.emptyFoot}>
-                  <span>01</span> Prediksi transparan <i /> <span>02</span>{" "}
+                <div className="mt-6 flex items-center gap-2 text-[8px] text-[#82929d]">
+                  <span className="text-[9px] font-bold text-[#579992]">01</span>
+                  Prediksi transparan
+                  <i className="h-px w-3.5 bg-[#d5dfe3]" />
+                  <span className="text-[9px] font-bold text-[#579992]">02</span>
                   Penjelasan menyusul
                 </div>
               </div>
@@ -411,13 +558,16 @@ export default function Home() {
         </div>
 
         {error && apiState !== "offline" && (
-          <div className={styles.errorBanner} role="alert">
+          <div
+            className="mt-4 grid gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-[15px] py-3 text-[11px] text-rose-800"
+            role="alert"
+          >
             <strong>Prediksi gagal</strong>
-            <span>{error}</span>
+            <span className="break-all text-[10px] text-rose-900">{error}</span>
           </div>
         )}
 
-        <footer className={styles.pageFooter}>
+        <footer className="mt-[25px] flex justify-between gap-3 text-[8px] tracking-[0.5px] text-[#9aa6ae] max-[560px]:flex-col">
           <span>TRANSPARENT INVESTMENT INTENTION ANALYSIS</span>
           <span>Next.js frontend · FastAPI backend</span>
         </footer>
