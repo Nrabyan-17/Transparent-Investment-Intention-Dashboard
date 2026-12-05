@@ -37,3 +37,21 @@ Invoke-RestMethod -Method Post `
 Kirim semua fitur yang tercantum di `/api/v1/metadata`; API menolak fitur yang
 hilang/tidak dikenal dan nilai yang bukan angka finite. Pertahankan Streamlit
 selama frontend Next.js dimigrasikan dan hasilnya dibandingkan.
+
+## Frontend Next.js (fase 1)
+
+Frontend Next.js saat ini memigrasikan **Quick Mode halaman prediksi**. Jalankan
+backend FastAPI di terminal pertama seperti di atas, lalu jalankan frontend di
+terminal kedua:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Buka `http://localhost:3000`. Frontend mengambil nilai awal fitur dari metadata
+FastAPI; enam fitur Quick Mode dapat diubah, sementara fitur lainnya memakai
+median training. Untuk backend di alamat berbeda, atur
+`NEXT_PUBLIC_API_BASE_URL` sebelum menjalankan Next.js. Halaman lain tetap
+tersedia di Streamlit dan akan dimigrasikan bertahap.
