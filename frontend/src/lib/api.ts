@@ -1,5 +1,5 @@
 const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000"
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8001"
 ).replace(/\/+$/, "");
 
 export type ApiMetadata = {
@@ -17,13 +17,29 @@ export type PredictionResult = {
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...init?.headers,
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        ...init?.headers,
+      },
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") throw error;
+    throw new Error(
+      `FastAPI tidak dapat diakses di ${API_BASE_URL}. Jalankan backend dengan "uvicorn backend.main:app --reload --port 8001" dari root proyek. Jika server sudah aktif, periksa port 8001 dan konfigurasi CORS untuk origin frontend.`,
+    );
+  }
+
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    throw new Error(
+      `API ${API_BASE_URL}${path} returned HTTP ${response.status} with a non-JSON response. Check that the FastAPI server is running on the configured address.`,
+    );
+  }
+
   const body: unknown = await response.json();
 
   if (!response.ok) {

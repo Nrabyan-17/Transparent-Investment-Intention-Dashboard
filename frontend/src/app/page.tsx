@@ -81,6 +81,7 @@ export default function Home() {
   const [result, setResult] = useState<PredictionResult | null>(null);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [metadataAttempt, setMetadataAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -119,7 +120,13 @@ export default function Home() {
       });
 
     return () => controller.abort();
-  }, []);
+  }, [metadataAttempt]);
+
+  function retryMetadata() {
+    setError("");
+    setApiState("checking");
+    setMetadataAttempt((attempt) => attempt + 1);
+  }
 
   function updateInput(key: keyof QuickInputs, value: number) {
     setInputs((current) => ({ ...current, [key]: value }));
@@ -217,7 +224,7 @@ export default function Home() {
               {statusLabel}
             </strong>
             <span className="mt-1 block text-[9px] text-[#8299aa]">
-              FastAPI · localhost:8000
+              FastAPI · localhost:8001
             </span>
           </div>
         </div>
@@ -262,8 +269,19 @@ export default function Home() {
             <strong>Backend belum terhubung</strong>
             <span className="break-all text-[10px] text-rose-900">{error}</span>
             <code className="mt-1 text-[10px]">
-              uvicorn backend.main:app --reload
+              uvicorn backend.main:app --reload --port 8001
             </code>
+            <span className="text-[10px]">
+              Jalankan dari root proyek setelah mengaktifkan virtual environment
+              Python, lalu coba sambungkan kembali.
+            </span>
+            <button
+              className="mt-1 w-fit rounded-md border border-rose-300 bg-white px-3 py-1.5 text-[10px] font-semibold text-rose-800 hover:bg-rose-100"
+              type="button"
+              onClick={retryMetadata}
+            >
+              Coba sambungkan lagi
+            </button>
           </div>
         )}
 
