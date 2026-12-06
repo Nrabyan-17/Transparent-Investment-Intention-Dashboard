@@ -16,6 +16,19 @@ export type PredictionResult = {
   probabilities: Record<string, number>;
 };
 
+export type ShapFeature = {
+  feature: string;
+  value: number;
+  shap_value: number;
+  direction: string;
+};
+
+export type ShapExplanation = {
+  predicted_label: string;
+  expected_value: number;
+  top_features: ShapFeature[];
+};
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
@@ -61,6 +74,15 @@ export function getMetadata(signal?: AbortSignal): Promise<ApiMetadata> {
 
 export function predict(features: Record<string, number>): Promise<PredictionResult> {
   return request<PredictionResult>("/api/v1/predict", {
+    method: "POST",
+    body: JSON.stringify({ features }),
+  });
+}
+
+export function explainShap(
+  features: Record<string, number>,
+): Promise<ShapExplanation> {
+  return request<ShapExplanation>("/api/v1/explanations/shap", {
     method: "POST",
     body: JSON.stringify({ features }),
   });

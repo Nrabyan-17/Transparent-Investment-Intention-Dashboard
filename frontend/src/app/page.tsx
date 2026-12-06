@@ -2,10 +2,12 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import {
+  explainShap,
   getMetadata,
   predict,
   type ApiMetadata,
   type PredictionResult,
+  type ShapExplanation,
 } from "@/lib/api";
 
 type QuickInputs = {
@@ -65,10 +67,29 @@ function roundForInput(value: number): number {
   return Math.round(value * 1_000_000) / 1_000_000;
 }
 
+function buildFeatures(
+  defaults: Record<string, number>,
+  inputs: QuickInputs,
+): Record<string, number> {
+  return {
+    ...defaults,
+    ...inputs,
+    log_avg_value: Math.log1p(inputs.avg_transaction_value),
+    sell_to_buy_value_ratio:
+      inputs.total_sold / Math.max(inputs.total_invested, 1),
+  };
+}
+
 function formatPercent(value: number): string {
   return new Intl.NumberFormat("id-ID", {
     style: "percent",
     maximumFractionDigits: 1,
+  }).format(value);
+}
+
+function formatNumber(value: number): string {
+  return new Intl.NumberFormat("id-ID", {
+    maximumFractionDigits: 4,
   }).format(value);
 }
 
@@ -82,6 +103,10 @@ export default function Home() {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [metadataAttempt, setMetadataAttempt] = useState(0);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [shapResult, setShapResult] = useState<ShapExplanation | null>(null);
+  const [shapError, setShapError] = useState("");
+  const [isShapLoading, setIsShapLoading] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -130,6 +155,30 @@ export default function Home() {
 
   function updateInput(key: keyof QuickInputs, value: number) {
     setInputs((current) => ({ ...current, [key]: value }));
+    setShapResult(null);
+    setShapError("");
+  }
+
+  async function handleShapRequest() {
+    if (!metadata) {
+      setShapError("Model belum siap. Tunggu API terhubung, lalu coba lagi.");
+      return;
+    }
+
+    setIsShapLoading(true);
+    setShapError("");
+
+    try {
+      setShapResult(await explainShap(buildFeatures(metadata.feature_defaults, inputs)));
+    } catch (requestError: unknown) {
+      setShapError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Analisis SHAP gagal. Periksa koneksi backend lalu coba lagi.",
+      );
+    } finally {
+      setIsShapLoading(false);
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -139,13 +188,7 @@ export default function Home() {
     setIsSubmitting(true);
     setError("");
 
-    const features: Record<string, number> = {
-      ...metadata.feature_defaults,
-      ...inputs,
-      log_avg_value: Math.log1p(inputs.avg_transaction_value),
-      sell_to_buy_value_ratio:
-        inputs.total_sold / Math.max(inputs.total_invested, 1),
-    };
+    const features = buildFeatures(metadata.feature_defaults, inputs);
 
     try {
       setResult(await predict(features));
@@ -176,7 +219,10 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-[#f3f6f9] text-[#263d4f]">
-      <aside className="fixed inset-y-0 left-0 z-10 flex w-[244px] flex-col bg-[#14283b] px-[17px] pt-[26px] pb-[18px] text-slate-100 max-[1050px]:w-[215px] max-[820px]:static max-[820px]:min-h-0 max-[820px]:w-full max-[820px]:flex-row max-[820px]:items-center max-[820px]:justify-between max-[820px]:px-[19px] max-[820px]:py-[13px] max-[560px]:items-start max-[560px]:gap-3 max-[560px]:flex-col max-[560px]:px-[15px] max-[560px]:pt-[13px] max-[560px]:pb-[9px]">
+      <aside
+        id="primary-sidebar"
+        className={`fixed inset-y-0 left-0 z-10 flex w-[244px] flex-col bg-[#14283b] px-[17px] pt-[26px] pb-[18px] text-slate-100 transition-transform duration-200 max-[1050px]:w-[215px] max-[820px]:static max-[820px]:min-h-0 max-[820px]:w-full max-[820px]:flex-row max-[820px]:items-center max-[820px]:justify-between max-[820px]:px-[19px] max-[820px]:py-[13px] max-[820px]:translate-x-0 max-[560px]:items-start max-[560px]:gap-3 max-[560px]:flex-col max-[560px]:px-[15px] max-[560px]:pt-[13px] max-[560px]:pb-[9px] ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"}`}
+      >
         <div className="flex items-center gap-[11px] px-2">
           <div className="grid size-[38px] place-items-center rounded-[11px] border border-[#51738a] bg-[#203b50] text-[13px] font-bold text-[#a8e1de] max-[560px]:size-[33px]">
             TI
@@ -207,10 +253,13 @@ export default function Home() {
             </span>
             Prediksi
           </a>
-          <span className="flex min-h-[42px] items-center gap-2.5 rounded-lg px-[11px] text-[11px] text-[#8498a8] max-[820px]:min-h-[35px] max-[820px]:px-[9px] max-[820px]:text-[10px] max-[820px]:[&>small]:hidden max-[560px]:min-h-[35px] max-[560px]:flex-1 max-[560px]:justify-center max-[560px]:px-[5px] max-[560px]:text-[9px]">
+          <a
+            className="flex min-h-[42px] items-center gap-2.5 rounded-lg px-[11px] text-[11px] text-[#8498a8] transition-colors hover:bg-[#24465a] hover:text-[#e9fcfa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#94c9c7] max-[820px]:min-h-[35px] max-[820px]:px-[9px] max-[820px]:text-[10px] max-[560px]:min-h-[35px] max-[560px]:flex-1 max-[560px]:justify-center max-[560px]:px-[5px] max-[560px]:text-[9px]"
+            href="#shap-explanation"
+            onClick={() => void handleShapRequest()}
+          >
             Penjelasan SHAP
-            <small className="ml-auto text-[9px] text-[#687f91]">Segera</small>
-          </span>
+          </a>
           <span className="flex min-h-[42px] items-center gap-2.5 rounded-lg px-[11px] text-[11px] text-[#8498a8] max-[820px]:min-h-[35px] max-[820px]:px-[9px] max-[820px]:text-[10px] max-[820px]:[&>small]:hidden max-[560px]:min-h-[35px] max-[560px]:flex-1 max-[560px]:justify-center max-[560px]:px-[5px] max-[560px]:text-[9px]">
             Aturan KBS
             <small className="ml-auto text-[9px] text-[#687f91]">Segera</small>
@@ -231,20 +280,42 @@ export default function Home() {
       </aside>
 
       <main
-        className="ml-[244px] min-h-screen max-w-[1540px] px-[clamp(23px,4vw,64px)] pt-[43px] pb-6 max-[1050px]:ml-[215px] max-[1050px]:px-6 max-[820px]:ml-0 max-[820px]:px-[21px] max-[820px]:pt-[31px] max-[560px]:px-[13px] max-[560px]:pt-6"
+        className={`${isSidebarOpen ? "ml-[244px] max-[1050px]:ml-[215px]" : "ml-0"} min-h-screen max-w-[1540px] px-[clamp(23px,4vw,64px)] pt-[43px] pb-6 max-[1050px]:px-6 max-[820px]:ml-0 max-[820px]:px-[21px] max-[820px]:pt-[31px] max-[560px]:px-[13px] max-[560px]:pt-6 transition-[margin] duration-200`}
         id="prediction"
       >
         <header className="mb-7 flex items-end justify-between gap-[22px] max-[560px]:mb-[19px] max-[560px]:items-start max-[560px]:flex-col">
-          <div>
-            <p className="text-[9px] font-bold tracking-[1.3px] text-[#778a9a]">
-              DECISION SUPPORT SYSTEM / FASE 1
-            </p>
-            <h1 className="mt-2.5 mb-[7px] text-[clamp(27px,3vw,36px)] leading-[1.12] font-semibold tracking-[-1.2px] text-[#172f42]">
-              Investment intention
-            </h1>
-            <p className="text-xs text-[#738392]">
-              Prediksi profil risiko investor dengan proses yang transparan.
-            </p>
+          <div className="flex items-start gap-3.5">
+            <button
+              aria-label={isSidebarOpen ? "Sembunyikan sidebar" : "Tampilkan sidebar"}
+              aria-expanded={isSidebarOpen}
+              aria-controls="primary-sidebar"
+              className="mt-1 hidden size-9 shrink-0 place-items-center rounded-md border border-[#dce5ea] bg-white text-[#405565] shadow-sm transition-colors hover:bg-[#f3f6f9] max-[820px]:hidden min-[821px]:grid"
+              type="button"
+              onClick={() => setIsSidebarOpen((open) => !open)}
+            >
+              <svg
+                aria-hidden="true"
+                className="size-[18px]"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeWidth="1.8"
+                viewBox="0 0 24 24"
+              >
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <div>
+              <p className="text-[9px] font-bold tracking-[1.3px] text-[#778a9a]">
+                DECISION SUPPORT SYSTEM / FASE 1
+              </p>
+              <h1 className="mt-2.5 mb-[7px] text-[clamp(27px,3vw,36px)] leading-[1.12] font-semibold tracking-[-1.2px] text-[#172f42]">
+                Investment intention
+              </h1>
+              <p className="text-xs text-[#738392]">
+                Prediksi profil risiko investor dengan proses yang transparan.
+              </p>
+            </div>
           </div>
           <div className="flex min-w-[174px] items-center gap-[11px] rounded-[9px] border border-[#e1e8ed] bg-white px-3.5 py-[11px] max-[560px]:min-w-0">
             <span
@@ -575,6 +646,106 @@ export default function Home() {
           </section>
         </div>
 
+        <section
+          className="mt-5 scroll-mt-5 rounded-xl border border-[#e5ebef] bg-white px-[23px] py-[21px] shadow-[0_3px_12px_rgba(31,56,74,0.03)] max-[560px]:px-[14px]"
+          id="shap-explanation"
+          aria-labelledby="shap-heading"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-[9px] font-bold tracking-[1.3px] text-[#778a9a]">
+                STATISTICAL EXPLANATION
+              </p>
+              <h2
+                className="mt-[7px] text-lg font-semibold text-[#1c3447]"
+                id="shap-heading"
+              >
+                Penjelasan SHAP
+              </h2>
+              <p className="mt-2 text-[11px] leading-[1.7] text-[#7a8b98]">
+                Lihat fitur yang paling mendorong atau menurunkan skor model
+                untuk profil transaksi saat ini.
+              </p>
+            </div>
+            <button
+              className="inline-flex min-h-[38px] items-center justify-center gap-2 rounded-md bg-[#235d66] px-3.5 text-[10px] font-semibold text-white transition hover:bg-[#194d56] disabled:cursor-not-allowed disabled:opacity-55"
+              type="button"
+              onClick={() => void handleShapRequest()}
+              disabled={!metadata || isShapLoading}
+            >
+              {isShapLoading ? "Menganalisis..." : "Jalankan analisis SHAP"}
+            </button>
+          </div>
+
+          {shapError && (
+            <p
+              className="mt-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] text-rose-800"
+              role="alert"
+            >
+              {shapError}
+            </p>
+          )}
+
+          {isShapLoading ? (
+            <p className="mt-5 text-[11px] text-[#738392]" role="status">
+              Menghitung kontribusi fitur...
+            </p>
+          ) : shapResult ? (
+            <div className="mt-5">
+              <p className="mb-1 text-[11px] text-[#405565]">
+                Prediksi model:{" "}
+                <strong className="font-semibold text-[#1c3447]">
+                  {shapResult.predicted_label}
+                </strong>
+              </p>
+              <p className="mb-5 text-[10px] text-[#84939e]">
+                Nilai dasar model: {formatNumber(shapResult.expected_value)}.
+                Kontribusi positif menaikkan skor kelas terprediksi; kontribusi
+                negatif menurunkannya.
+              </p>
+              <div className="grid gap-4">
+                {shapResult.top_features.map((feature) => {
+                  const maxContribution = Math.max(
+                    ...shapResult.top_features.map((item) =>
+                      Math.abs(item.shap_value),
+                    ),
+                    0.000001,
+                  );
+                  const contribution = Math.abs(feature.shap_value);
+                  const isPositive = feature.shap_value >= 0;
+                  return (
+                    <div key={feature.feature}>
+                      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10px]">
+                        <strong className="font-semibold text-[#405565]">
+                          {feature.feature.replaceAll("_", " ")}
+                        </strong>
+                        <span className="text-[#738392]">
+                          Nilai {formatNumber(feature.value)} · kontribusi{" "}
+                          {feature.shap_value > 0 ? "+" : ""}
+                          {formatNumber(feature.shap_value)}
+                        </span>
+                      </div>
+                      <div className="h-[6px] overflow-hidden rounded-full bg-[#edf1f3]">
+                        <div
+                          className={`h-full rounded-full ${isPositive ? "bg-emerald-500" : "bg-rose-500"}`}
+                          style={{
+                            width: `${(contribution / maxContribution) * 100}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : !shapError ? (
+            <p className="mt-5 text-[10px] text-[#84939e]">
+              Pilih menu Penjelasan SHAP atau jalankan analisis untuk melihat
+              kontribusi hingga 10 fitur teratas.
+            </p>
+          ) : null}
+        </section>
+
         {error && apiState !== "offline" && (
           <div
             className="mt-4 grid gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-[15px] py-3 text-[11px] text-rose-800"
@@ -587,7 +758,6 @@ export default function Home() {
 
         <footer className="mt-[25px] flex justify-between gap-3 text-[8px] tracking-[0.5px] text-[#9aa6ae] max-[560px]:flex-col">
           <span>TRANSPARENT INVESTMENT INTENTION ANALYSIS</span>
-          <span>Next.js frontend · FastAPI backend</span>
         </footer>
       </main>
     </div>
