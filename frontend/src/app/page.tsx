@@ -317,7 +317,7 @@ export default function Home() {
       >
         <nav
           aria-label="Navigasi dashboard"
-          className="flex h-12 items-center max-[820px]:hidden"
+          className="-ml-[clamp(23px,4vw,64px)] flex h-12 items-center pl-2 max-[1050px]:-ml-6 max-[820px]:-ml-[21px] max-[560px]:-ml-[13px] max-[820px]:hidden"
         >
           <button
             aria-label={isSidebarOpen ? "Sembunyikan sidebar" : "Tampilkan sidebar"}
