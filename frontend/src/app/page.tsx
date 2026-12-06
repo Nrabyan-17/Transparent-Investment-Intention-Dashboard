@@ -2,10 +2,12 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import {
+  explainKbs,
   explainShap,
   getMetadata,
   predict,
   type ApiMetadata,
+  type KbsExplanation,
   type PredictionResult,
   type ShapExplanation,
 } from "@/lib/api";
@@ -107,6 +109,9 @@ export default function Home() {
   const [shapResult, setShapResult] = useState<ShapExplanation | null>(null);
   const [shapError, setShapError] = useState("");
   const [isShapLoading, setIsShapLoading] = useState(false);
+  const [kbsResult, setKbsResult] = useState<KbsExplanation | null>(null);
+  const [kbsError, setKbsError] = useState("");
+  const [isKbsLoading, setIsKbsLoading] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -157,6 +162,8 @@ export default function Home() {
     setInputs((current) => ({ ...current, [key]: value }));
     setShapResult(null);
     setShapError("");
+    setKbsResult(null);
+    setKbsError("");
   }
 
   async function handleShapRequest() {
@@ -178,6 +185,28 @@ export default function Home() {
       );
     } finally {
       setIsShapLoading(false);
+    }
+  }
+
+  async function handleKbsRequest() {
+    if (!metadata) {
+      setKbsError("Model belum siap. Tunggu API terhubung, lalu coba lagi.");
+      return;
+    }
+
+    setIsKbsLoading(true);
+    setKbsError("");
+
+    try {
+      setKbsResult(await explainKbs(buildFeatures(metadata.feature_defaults, inputs)));
+    } catch (requestError: unknown) {
+      setKbsError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Analisis KBS gagal. Periksa koneksi backend lalu coba lagi.",
+      );
+    } finally {
+      setIsKbsLoading(false);
     }
   }
 
@@ -260,10 +289,13 @@ export default function Home() {
           >
             Penjelasan SHAP
           </a>
-          <span className="flex min-h-[42px] items-center gap-2.5 rounded-lg px-[11px] text-[11px] text-[#8498a8] max-[820px]:min-h-[35px] max-[820px]:px-[9px] max-[820px]:text-[10px] max-[820px]:[&>small]:hidden max-[560px]:min-h-[35px] max-[560px]:flex-1 max-[560px]:justify-center max-[560px]:px-[5px] max-[560px]:text-[9px]">
+          <a
+            className="flex min-h-[42px] items-center gap-2.5 rounded-lg px-[11px] text-[11px] text-[#8498a8] transition-colors hover:bg-[#24465a] hover:text-[#e9fcfa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#94c9c7] max-[820px]:min-h-[35px] max-[820px]:px-[9px] max-[820px]:text-[10px] max-[560px]:min-h-[35px] max-[560px]:flex-1 max-[560px]:justify-center max-[560px]:px-[5px] max-[560px]:text-[9px]"
+            href="#kbs-rules"
+            onClick={() => void handleKbsRequest()}
+          >
             Aturan KBS
-            <small className="ml-auto text-[9px] text-[#687f91]">Segera</small>
-          </span>
+          </a>
         </nav>
 
         <div className="mt-auto flex items-center gap-2.5 border-t border-[#2a4052] px-2.5 pt-3.5 pb-1 max-[820px]:hidden">
@@ -280,42 +312,45 @@ export default function Home() {
       </aside>
 
       <main
-        className={`${isSidebarOpen ? "ml-[244px] max-[1050px]:ml-[215px]" : "ml-0"} min-h-screen max-w-[1540px] px-[clamp(23px,4vw,64px)] pt-[43px] pb-6 max-[1050px]:px-6 max-[820px]:ml-0 max-[820px]:px-[21px] max-[820px]:pt-[31px] max-[560px]:px-[13px] max-[560px]:pt-6 transition-[margin] duration-200`}
+        className={`${isSidebarOpen ? "ml-[244px] max-[1050px]:ml-[215px]" : "ml-0"} relative min-h-screen max-w-[1540px] px-[clamp(23px,4vw,64px)] pt-0 pb-6 max-[1050px]:px-6 max-[820px]:ml-0 max-[820px]:px-[21px] max-[820px]:pt-[31px] max-[560px]:px-[13px] max-[560px]:pt-6 transition-[margin] duration-200`}
         id="prediction"
       >
-        <header className="mb-7 flex items-end justify-between gap-[22px] max-[560px]:mb-[19px] max-[560px]:items-start max-[560px]:flex-col">
-          <div className="flex items-start gap-3.5">
-            <button
-              aria-label={isSidebarOpen ? "Sembunyikan sidebar" : "Tampilkan sidebar"}
-              aria-expanded={isSidebarOpen}
-              aria-controls="primary-sidebar"
-              className="mt-1 hidden size-9 shrink-0 place-items-center rounded-md border border-[#dce5ea] bg-white text-[#405565] shadow-sm transition-colors hover:bg-[#f3f6f9] max-[820px]:hidden min-[821px]:grid"
-              type="button"
-              onClick={() => setIsSidebarOpen((open) => !open)}
+        <nav
+          aria-label="Navigasi dashboard"
+          className="flex h-12 items-center max-[820px]:hidden"
+        >
+          <button
+            aria-label={isSidebarOpen ? "Sembunyikan sidebar" : "Tampilkan sidebar"}
+            aria-expanded={isSidebarOpen}
+            aria-controls="primary-sidebar"
+            className="grid size-9 place-items-center rounded-md border border-[#dce5ea] bg-white text-[#405565] shadow-sm transition-colors hover:bg-[#f3f6f9]"
+            type="button"
+            onClick={() => setIsSidebarOpen((open) => !open)}
+          >
+            <svg
+              aria-hidden="true"
+              className="size-[18px]"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeWidth="1.8"
+              viewBox="0 0 24 24"
             >
-              <svg
-                aria-hidden="true"
-                className="size-[18px]"
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeWidth="1.8"
-                viewBox="0 0 24 24"
-              >
-                <path d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </button>
-            <div>
-              <p className="text-[9px] font-bold tracking-[1.3px] text-[#778a9a]">
-                DECISION SUPPORT SYSTEM / FASE 1
-              </p>
-              <h1 className="mt-2.5 mb-[7px] text-[clamp(27px,3vw,36px)] leading-[1.12] font-semibold tracking-[-1.2px] text-[#172f42]">
-                Investment intention
-              </h1>
-              <p className="text-xs text-[#738392]">
-                Prediksi profil risiko investor dengan proses yang transparan.
-              </p>
-            </div>
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </nav>
+        <header className="mb-7 flex items-end justify-between gap-[22px] max-[560px]:mb-[19px] max-[560px]:items-start max-[560px]:flex-col">
+          <div>
+            <p className="text-[9px] font-bold tracking-[1.3px] text-[#778a9a]">
+              DECISION SUPPORT SYSTEM / FASE 1
+            </p>
+            <h1 className="mt-2.5 mb-[7px] text-[clamp(27px,3vw,36px)] leading-[1.12] font-semibold tracking-[-1.2px] text-[#172f42]">
+              Investment intention
+            </h1>
+            <p className="text-xs text-[#738392]">
+              Prediksi profil risiko investor dengan proses yang transparan.
+            </p>
           </div>
           <div className="flex min-w-[174px] items-center gap-[11px] rounded-[9px] border border-[#e1e8ed] bg-white px-3.5 py-[11px] max-[560px]:min-w-0">
             <span
@@ -742,6 +777,107 @@ export default function Home() {
             <p className="mt-5 text-[10px] text-[#84939e]">
               Pilih menu Penjelasan SHAP atau jalankan analisis untuk melihat
               kontribusi hingga 10 fitur teratas.
+            </p>
+          ) : null}
+        </section>
+
+        <section
+          className="mt-5 scroll-mt-5 rounded-xl border border-[#e5ebef] bg-white px-[23px] py-[21px] shadow-[0_3px_12px_rgba(31,56,74,0.03)] max-[560px]:px-[14px]"
+          id="kbs-rules"
+          aria-labelledby="kbs-heading"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-[9px] font-bold tracking-[1.3px] text-[#778a9a]">
+                DOMAIN KNOWLEDGE EXPLANATION
+              </p>
+              <h2
+                className="mt-[7px] text-lg font-semibold text-[#1c3447]"
+                id="kbs-heading"
+              >
+                Aturan KBS
+              </h2>
+              <p className="mt-2 text-[11px] leading-[1.7] text-[#7a8b98]">
+                Tinjau aturan berbasis pengetahuan yang cocok dengan profil
+                transaksi saat ini.
+              </p>
+            </div>
+            <button
+              className="inline-flex min-h-[38px] items-center justify-center gap-2 rounded-md bg-[#235d66] px-3.5 text-[10px] font-semibold text-white transition hover:bg-[#194d56] disabled:cursor-not-allowed disabled:opacity-55"
+              type="button"
+              onClick={() => void handleKbsRequest()}
+              disabled={!metadata || isKbsLoading}
+            >
+              {isKbsLoading ? "Menganalisis..." : "Jalankan analisis KBS"}
+            </button>
+          </div>
+
+          {kbsError && (
+            <p
+              className="mt-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] text-rose-800"
+              role="alert"
+            >
+              {kbsError}
+            </p>
+          )}
+
+          {isKbsLoading ? (
+            <p className="mt-5 text-[11px] text-[#738392]" role="status">
+              Memeriksa aturan yang sesuai...
+            </p>
+          ) : kbsResult ? (
+            <div className="mt-5">
+              <p className="mb-5 text-[11px] text-[#405565]">
+                <strong className="font-semibold text-[#1c3447]">
+                  {kbsResult.triggered_count} dari {kbsResult.total_rules}
+                </strong>{" "}
+                aturan terpicu untuk profil ini.
+              </p>
+              {kbsResult.triggered_count === 0 ? (
+                <p className="rounded-md border border-[#e5ebef] bg-[#f7f9fa] px-3 py-3 text-[10px] text-[#738392]">
+                  Tidak ada aturan yang cocok dengan profil transaksi saat ini.
+                </p>
+              ) : (
+                <div className="grid gap-5">
+                  {Object.entries(kbsResult.by_category).map(
+                    ([category, rules]) => (
+                      <div key={category}>
+                        <h3 className="mb-2 text-[11px] font-semibold text-[#405565]">
+                          {category}
+                        </h3>
+                        <div className="grid gap-2.5">
+                          {rules.map((rule) => (
+                            <article
+                              className="rounded-md border border-[#e5ebef] bg-[#f9fbfc] px-3.5 py-3"
+                              key={rule.rule_id}
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <strong className="text-[10px] font-semibold text-[#235d66]">
+                                  {rule.rule_id}
+                                </strong>
+                                <span className="text-[9px] text-[#84939e]">
+                                  {rule.reference}
+                                </span>
+                              </div>
+                              <p className="mt-2 text-[10px] font-medium text-[#405565]">
+                                {rule.finding}
+                              </p>
+                              <p className="mt-1 text-[10px] leading-[1.6] text-[#738392]">
+                                {rule.implication}
+                              </p>
+                            </article>
+                          ))}
+                        </div>
+                      </div>
+                    ),
+                  )}
+                </div>
+              )}
+            </div>
+          ) : !kbsError ? (
+            <p className="mt-5 text-[10px] text-[#84939e]">
+              Pilih menu Aturan KBS atau jalankan analisis untuk melihat
+              aturan domain yang terpicu.
             </p>
           ) : null}
         </section>

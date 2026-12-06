@@ -29,6 +29,21 @@ export type ShapExplanation = {
   top_features: ShapFeature[];
 };
 
+export type KbsRule = {
+  rule_id: string;
+  category: string;
+  finding: string;
+  implication: string;
+  reference: string;
+};
+
+export type KbsExplanation = {
+  total_rules: number;
+  triggered_count: number;
+  rules: KbsRule[];
+  by_category: Record<string, KbsRule[]>;
+};
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
@@ -83,6 +98,15 @@ export function explainShap(
   features: Record<string, number>,
 ): Promise<ShapExplanation> {
   return request<ShapExplanation>("/api/v1/explanations/shap", {
+    method: "POST",
+    body: JSON.stringify({ features }),
+  });
+}
+
+export function explainKbs(
+  features: Record<string, number>,
+): Promise<KbsExplanation> {
+  return request<KbsExplanation>("/api/v1/explanations/kbs", {
     method: "POST",
     body: JSON.stringify({ features }),
   });
